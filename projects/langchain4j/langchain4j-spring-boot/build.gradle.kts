@@ -18,7 +18,7 @@ repositories {
     mavenCentral()
 }
 
-val langchain4jVersion = "1.22.0-beta32"
+val langchain4jVersion = "1.24.1-beta34"
 val coroutinesVersion = "1.11.0"
 
 dependencies {
