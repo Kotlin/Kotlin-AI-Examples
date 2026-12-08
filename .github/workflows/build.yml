@@ -35,10 +35,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      # Per-project Gradle cache: the key is the job + matrix entry, with fallback
-      # to the latest entry for the same project, so a build-file change (e.g. a
-      # Dependabot bump) re-downloads only the changed artifacts instead of
-      # everything at once from Maven Central (which answers with HTTP 429).
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
