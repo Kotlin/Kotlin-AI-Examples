@@ -1,118 +1,66 @@
 # Brave Search MCP Client
 
-This project demonstrates how to integrate the [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) with
-a Brave Search server using [Ktor](https://ktor.io). The application launches the Brave Search server via `npx` (passing
-the API key via an environment variable), connects to it using the MCP protocol over standard I/O streams, and exposes a
-simple HTTP endpoint (`/chat`) to process natural language queries.
+This project shows how to use the [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) as a client of
+the official [Brave Search MCP server](https://github.com/brave/brave-search-mcp-server) together with
+[Ktor](https://ktor.io). The application starts the server with `npx`, connects to it over standard I/O and exposes a
+`/chat` endpoint that runs a Brave web search for the text it receives.
 
-## Overview
+## Requirements
 
-When a POST request is made to the `/chat` endpoint with a text question in the body, the application:
+- A JDK to run Gradle. The JDK the project is compiled with is declared as a toolchain in `build.gradle.kts`;
+  Gradle downloads it automatically if it is not installed.
+- [Node.js](https://nodejs.org), which provides `npx`.
+- A Brave Search API key in the `BRAVE_API_KEY` environment variable. You can get one
+  at [brave.com/search/api](https://brave.com/search/api/).
 
-1. Connects to the Brave Search MCP server.
-2. Retrieves the list of available tools.
-3. Calls the first available tool with the provided query.
-4. Returns the tool's response as the HTTP response.
+## Running the Project
 
-## Prerequisites
-
-- **Java Development Kit (JDK) 11+** (or any version supported by your environment)
-- **npx**: Make sure you have Node.js and npm installed. You can install npx via npm if needed:
-  ```shell
-  npm install -g npx
-  ```
-- **BRAVE_API_KEY**: Obtain your Brave Search API key and set it as an environment variable.
-
-## Setup
-
-1. Clone the repository
-
-  ```shell
-  git clone git@github.com:devcrocod/Kotlin-AI-Examples.git
-  cd Kotlin-AI-Examples/projects/mcp/brave
-  ```
-
-2. Set the environment variable
-   On Unix/Linux/MacOS:
-
-  ```shell
-  export BRAVE_API_KEY="your-brave-api-key"
-  ```
-
-On Windows (Command Prompt):
-
-  ```shell
-set BRAVE_API_KEY=your-brave-api-key
-  ```
-
-3. Build the project
-
-  On Unix/Linux/MacOS
-  ```shell
-  ./gradlew build
-  ```
-
-  On Windows:
-  ```shell
-  gradlew.bat build
-  ```
-
-## Running the application
-
-Start the application using Gradle:
-
-Unix/Linux/MacOS:
-```shell
+```bash
+git clone https://github.com/Kotlin/Kotlin-AI-Examples.git
+cd Kotlin-AI-Examples/projects/mcp/brave
+export BRAVE_API_KEY="your-api-key"
 ./gradlew run
 ```
 
-Windows:
-```shell
-gradlew.bat run
-```
+On Windows, use `set BRAVE_API_KEY=your-api-key` and `gradlew.bat run`.
 
-The embedded Ktor server will start on port 8080.
+The application starts at `http://localhost:8080`.
 
 ## Usage
 
-Send a POST request to the `/chat` endpoint with your query in the request body. For example, using `curl`:
+Send a search query in the body of a `POST` request to `/chat`:
 
-```shell
-curl -X POST -d "Does Kotlin support the Model Context Protocol? Please provide some references." http://localhost:8080/chat
+```bash
+curl -X POST -d "Model Context Protocol Kotlin SDK" http://localhost:8080/chat
 ```
 
-The server will forward the query to the Brave Search MCP server, invoke the appropriate tool, and return the result as
-plain text.
+The response is plain text with the results of the `brave_web_search` tool: one JSON object per line with the URL,
+title and description of a result. If the tool fails, for example because the API key is invalid, the response
+contains the error message and has the status `502 Bad Gateway`. A request with an empty body gets `400 Bad Request`.
 
 ## How it works
 
-1. Process Initialization
-   The application starts the Brave Search MCP server using:
-    ```kotlin
-    ProcessBuilder("npx", "-y", "@modelcontextprotocol/server-brave-search")
-    ```
-
-   The API key is injected into the process environment via the `BRAVE_API_KEY` variable.
-
-2. MCP Client Setup
-   A `StdioClientTransport` is created from the process's input/output streams using the Kotlin I/O utilities.
-   This transport is used to initialize the MCP client:
+1. The application starts the Brave Search MCP server as a child process and passes the API key to it in the
+   `BRAVE_API_KEY` environment variable:
+   ```kotlin
+   ProcessBuilder("npx", "-y", "@brave/brave-search-mcp-server", "--transport", "stdio")
+   ```
+   The error output of the server goes to the console of the application.
+2. A `StdioClientTransport` is created from the standard input and output of the process, and the MCP client connects
+   through it. The handshake with the server happens in `connect`:
    ```kotlin
    val client = Client(clientInfo = Implementation(name = "brave-client", version = "1.0.0"))
-   runBlocking { client.connect(transport) }
+   client.connect(transport)
    ```
-   The handshake with the server is performed during the connection.
-3. Handling Chat Requests
-   The /chat endpoint:
-    - Reads the query from the request body.
-    - Retrieves the list of available tools from the server.
-    - Calls the first available tool with the query as an argument.
-      Returns the result back to the caller.
+   After connecting, the application checks that the server provides the `brave_web_search` tool.
+3. For each request to `/chat`, the application calls `brave_web_search` with the request body as the `query`
+   argument and returns the text content of the result.
+
+When the application stops, it stops the server process.
 
 ## Dependencies
 
-Key dependencies used in this project include:
-
+- [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) (client module) for the MCP client.
 - [Ktor](https://ktor.io/) for the HTTP server.
-- [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) for MCP client functionality.
-- [kotlinx-io](https://github.com/Kotlin/kotlinx-io) for stream buffering.
+- [kotlinx-io](https://github.com/Kotlin/kotlinx-io) to wrap the streams of the process.
+- [SLF4J Simple](https://www.slf4j.org) for logging.

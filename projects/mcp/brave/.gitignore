@@ -1,10 +1,8 @@
-HELP.md
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
-/target/
 
 ### STS ###
 .apt_generated
@@ -39,17 +37,3 @@ out/
 
 ### Kotlin ###
 .kotlin
-
-# The following files are automatically generated/updated
-node_modules/
-frontend/generated/
-.npmrc
-vite.generated.ts
-
-
-# Eclipse store
-storage/
-
-!**/src/test/resources/volumes
-
-src/main/bundles

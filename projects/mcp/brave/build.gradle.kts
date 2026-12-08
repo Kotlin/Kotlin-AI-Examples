@@ -8,9 +8,10 @@ repositories {
 }
 
 dependencies {
-    implementation(libs.mcp.kotlin)
+    implementation(platform(libs.ktor.bom))
+    implementation(libs.mcp.kotlin.client)
     implementation(libs.ktor.server.cio)
-    implementation(libs.slf4j)
+    implementation(libs.slf4j.simple)
 }
 
 java {
@@ -20,10 +21,5 @@ java {
 }
 
 application {
-    mainClass = "io.github.devcrocod.example.MainKt"
-}
-
-tasks.named<Test>("test") {
-    // Use JUnit Platform for unit tests.
-    useJUnitPlatform()
+    mainClass = "org.example.MainKt"
 }
