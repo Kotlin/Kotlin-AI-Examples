@@ -8,8 +8,8 @@ import java.time.LocalTime
 class AssistantTools {
 
     /**
-     * This tool is available to [Assistant]
+     * This tool is available to [Assistant] and [StreamingAssistant]
      */
-    @Tool
+    @Tool("Returns the current local time")
     fun currentTime(): String = LocalTime.now().toString()
 }
