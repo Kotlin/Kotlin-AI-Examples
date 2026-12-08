@@ -1,5 +1,6 @@
 package org.example
 
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
@@ -9,28 +10,28 @@ import io.ktor.server.routing.*
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
-import kotlinx.coroutines.runBlocking
+import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
-import org.slf4j.LoggerFactory
 
+private const val WEB_SEARCH_TOOL = "brave_web_search"
 
 fun main() {
-    embeddedServer(CIO, port = 8080, module = Application::module).start(wait = true)
+    embeddedServer(CIO, port = 8080, host = "127.0.0.1", module = Application::module).start(wait = true)
 }
 
-fun Application.module() {
-    val logger = LoggerFactory.getLogger("BraveSearchKtorApp")
-
+suspend fun Application.module() {
     // Get the Brave Search API key from environment variables
-    val braveApiKey = System.getenv("BRAVE_API_KEY")
+    val braveApiKey = System.getenv("BRAVE_API_KEY")?.takeIf { it.isNotBlank() }
         ?: error("The environment variable BRAVE_API_KEY is not set")
 
     // Starting the Brave Search process via npx
-    val process = ProcessBuilder("npx", "-y", "@modelcontextprotocol/server-brave-search")
+    val process = ProcessBuilder("npx", "-y", "@brave/brave-search-mcp-server", "--transport", "stdio")
         .apply { environment()["BRAVE_API_KEY"] = braveApiKey }
+        .redirectError(ProcessBuilder.Redirect.INHERIT)
         .start()
+    monitor.subscribe(ApplicationStopped) { process.destroy() }
 
     // Create transport using the standard streams of a running process
     val transport = StdioClientTransport(
@@ -44,34 +45,31 @@ fun Application.module() {
     )
 
     // Connecting to the server (handshake is performed in connecting)
-    runBlocking {
-        client.connect(transport)
-        logger.info("MCP Client connected. Server: ${client.serverVersion}")
-    }
+    client.connect(transport)
+    log.info("MCP Client connected. Server: ${client.serverVersion}")
+
+    // Request a list of available tools from the server.
+    val tools = client.listTools().tools.map { it.name }
+    check(WEB_SEARCH_TOOL in tools) { "The server has no $WEB_SEARCH_TOOL tool. Available tools: $tools" }
 
     // Defining Ktor routing
     routing {
         post("/chat") {
             // Get the question text from the request body
             val question = call.receiveText()
-            logger.info("The following question has been received: $question")
-
-            // Request a list of available tools from the server.
-            val tools = client.listTools().tools
-            if (tools.isEmpty()) {
-                call.respondText("Tools not found")
+            if (question.isBlank()) {
+                call.respondText("The request body must contain a query", status = HttpStatusCode.BadRequest)
                 return@post
             }
-
-            // For example, let's choose the first available tool.
-            val toolName = tools.first().name
+            log.info("The following question has been received: $question")
 
             // Call the tool, passing the "query" field with the question text as an argument
-            val toolResult = client.callTool(toolName, mapOf("query" to question))
-            val resultContent = toolResult.content.toString()
+            val toolResult = client.callTool(WEB_SEARCH_TOOL, mapOf("query" to question))
+            val resultText = toolResult.content.filterIsInstance<TextContent>().joinToString("\n") { it.text }
 
             // Returning the result to the client
-            call.respondText(resultContent)
+            val status = if (toolResult.isError == true) HttpStatusCode.BadGateway else HttpStatusCode.OK
+            call.respondText(resultText, status = status)
         }
     }
 }
