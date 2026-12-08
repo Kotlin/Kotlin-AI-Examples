@@ -1,10 +1,9 @@
 package org.example.langchain4j.aiservice
 
-import org.springframework.web.bind.annotation.RestController
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.reactive.asFlow
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
 
 /**
  * This is an example of using an [dev.langchain4j.service.spring.AiService], a high-level LangChain4j API
@@ -16,14 +15,18 @@ class AssistantController(
 ) {
 
     @GetMapping("/assistant")
-    fun assistant(@RequestParam(value = "message", defaultValue = "What is the time now?") message: String): String {
-        return assistant.chat(message)
+    fun assistant(
+        @RequestParam(value = "conversationId", defaultValue = "default") conversationId: String,
+        @RequestParam(value = "message", defaultValue = "What is the time now?") message: String
+    ): String {
+        return assistant.chat(conversationId, message)
     }
 
-    @GetMapping("/streamingAssistant")
+    @GetMapping("/streamingAssistant", produces = ["text/plain;charset=UTF-8"])
     fun streamingAssistant(
+        @RequestParam(value = "conversationId", defaultValue = "default") conversationId: String,
         @RequestParam(value = "message", defaultValue = "What is the time now?") message: String
     ): Flow<String> {
-        return streamingAssistant.chat(message).asFlow()
+        return streamingAssistant.chat(conversationId, message)
     }
 }

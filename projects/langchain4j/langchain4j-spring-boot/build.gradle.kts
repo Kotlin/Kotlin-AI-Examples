@@ -18,20 +18,18 @@ repositories {
     mavenCentral()
 }
 
-val langchain4jVersion = "1.24.1-beta34"
-val coroutinesVersion = "1.11.0"
-
 dependencies {
-    implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("dev.langchain4j:langchain4j-open-ai-spring-boot-starter:$langchain4jVersion")
-    implementation("dev.langchain4j:langchain4j-spring-boot-starter:${langchain4jVersion}")
-    implementation("dev.langchain4j:langchain4j-kotlin:$langchain4jVersion")
-    implementation("dev.langchain4j:langchain4j-reactor:$langchain4jVersion")
+    implementation(platform("dev.langchain4j:langchain4j-bom:1.24.1"))
+    implementation("dev.langchain4j:langchain4j-spring-boot4-starter")
+    implementation("dev.langchain4j:langchain4j-open-ai-spring-boot4-starter")
+    implementation("dev.langchain4j:langchain4j-kotlin")
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor:$coroutinesVersion")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 kotlin {
