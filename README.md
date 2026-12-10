@@ -38,6 +38,12 @@ This section contains complete Kotlin projects demonstrating AI integrations.
   Kotlin standard library documents into a Qdrant vector store, implements endpoints for similarity search and a
   RAG-powered chat interface, and integrates an LLM for detailed, document-driven answers.
 
+### Spring AI Agent Examples ([`/projects/spring-ai-agent`](projects/spring-ai-agent))
+
+- **[helloworld](projects/spring-ai-agent/helloworld)**: a weather assistant built as a typed graph with the Kotlin DSL
+  of Spring AI Agent: the model calls a tool and answers with a data class, plain Kotlin code turns it into advice, and
+  the same agent is also built from a `ChatClient`
+
 ### LangChain4j Examples ([`/projects/langchain4j`](projects/langchain4j))
 
 - **[langchain4j-spring-boot](projects/langchain4j/langchain4j-spring-boot)**: Examples of using LangChain4j with Kotlin

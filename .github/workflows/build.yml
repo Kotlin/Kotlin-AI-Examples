@@ -21,6 +21,7 @@ jobs:
           - projects/spring-ai/spring-ai-examples
           - projects/spring-ai/spring-ai-mcp-server-example
           - projects/spring-ai/playground-flight-booking
+          - projects/spring-ai-agent/helloworld
           - projects/langchain4j/langchain4j-spring-boot
           - projects/mcp/mcp-demo
           - projects/mcp/brave

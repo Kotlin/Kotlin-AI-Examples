@@ -54,6 +54,40 @@ updates:
           - "org.jetbrains.kotlinx*"
           - "com.vaadin*"
 
+  # Spring AI Agent projects
+  - package-ecosystem: "gradle"
+    directories:
+      - "/projects/spring-ai-agent/helloworld"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "dependencies"
+      - "spring-ai-agent"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
+    groups:
+      gradle-wrapper:
+        patterns:
+          - "gradle-wrapper"
+      spring-ai-agent-deps:
+        patterns:
+          - "org.springframework*"
+          - "io.spring*"
+      kotlin-deps:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx*"
+      other-deps:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "gradle-wrapper"
+          - "org.springframework*"
+          - "io.spring*"
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx*"
+
   # LangChain4j project
   - package-ecosystem: "gradle"
     directory: "/projects/langchain4j/langchain4j-spring-boot"
