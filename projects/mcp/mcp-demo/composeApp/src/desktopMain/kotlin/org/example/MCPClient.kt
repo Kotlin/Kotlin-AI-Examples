@@ -121,18 +121,21 @@ class MCPClient : AutoCloseable {
         val completion = openAiClient.chat().completions().create(params)
 
         val answer = StringBuilder()
-        val assistantMessage = StringBuilder()
 
         // Handle all choices from the assistant
         for (choice in completion.choicesOrThrow()) {
             // Append direct content from the assistant
             val message = choice.messageOrThrow()
-            message.content().ifPresent {
-                answer.appendLine(it)
-                assistantMessage.appendLine(it)
-            }
+            message.content().ifPresent { answer.appendLine(it) }
+
+            val toolCalls = message.toolCalls().getOrNull().orEmpty()
+            if (toolCalls.isEmpty()) continue
+
+            // Add the assistant message with the requested tool calls
+            messages.add(ChatCompletionMessageParam.ofAssistant(message.toParam()))
+
             // Process any tool calls returned by the assistant
-            for (toolCall in message.toolCalls().getOrNull() ?: emptyList()) {
+            for (toolCall in toolCalls) {
                 val functionToolCall = toolCall.asFunction()
                 val function = functionToolCall.functionOrThrow()
                 val toolName = function.nameOrThrow()
@@ -141,45 +144,31 @@ class MCPClient : AutoCloseable {
                 // Call the MCP tool with parsed arguments
                 val result = mcpClient.callTool(toolName, args)
 
-                val aiMessage = "Calling tool $toolName with arguments $args"
-                answer.appendLine("[$aiMessage]")
-                assistantMessage.appendLine(aiMessage)
+                answer.appendLine("[Calling tool $toolName with arguments $args]")
 
-                // Add the assistant message to reflect the tool call
+                // Add the tool message with the tool result
                 messages.add(
-                    ChatCompletionMessageParam.ofAssistant(
-                        ChatCompletionAssistantMessageParam.builder().content(assistantMessage.toString()).build()
-                    )
-                )
-
-                // Add the user message with the tool result
-                messages.add(
-                    ChatCompletionMessageParam.ofUser(
-                        ChatCompletionUserMessageParam.builder()
-                            .content(
-                                """
-                                    "type": "tool_result",
-                                    "tool_use_id": ${functionToolCall.idOrThrow()},
-                                    "result": ${result.content.joinToString()}
-                                """.trimIndent()
-                            )
+                    ChatCompletionMessageParam.ofTool(
+                        ChatCompletionToolMessageParam.builder()
+                            .toolCallId(functionToolCall.idOrThrow())
+                            .content(result.content.joinToString())
                             .build()
                     )
                 )
-
-                // Request a new response after the tool usage
-                val params = ChatCompletionCreateParams.builder()
-                    .messages(messages)
-                    .model(ChatModel.GPT_4O)
-                    .maxCompletionTokens(1000)
-                    .tools(availableTools)
-                    .build()
-
-                // Append the additional content from the new response
-                val response = openAiClient.chat().completions().create(params)
-
-                answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
             }
+
+            // Request a new response after the tool usage
+            val followUpParams = ChatCompletionCreateParams.builder()
+                .messages(messages)
+                .model(ChatModel.GPT_4O)
+                .maxCompletionTokens(1000)
+                .tools(availableTools)
+                .build()
+
+            // Append the additional content from the new response
+            val response = openAiClient.chat().completions().create(followUpParams)
+
+            answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
         }
 
         return answer.toString()

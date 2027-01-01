@@ -844,15 +844,17 @@ suspend fun processQuery(query: String): String {
     val completion = openAiClient.chat().completions().create(params)
 
     val answer = StringBuilder()
-    val assistantMessage = StringBuilder()
 
     for (choice in completion.choicesOrThrow()) {
         val message = choice.messageOrThrow()
-        message.content().ifPresent {
-            answer.appendLine(it)
-            assistantMessage.appendLine(it)
-        }
-        for (toolCall in message.toolCalls().getOrNull() ?: emptyList()) {
+        message.content().ifPresent { answer.appendLine(it) }
+
+        val toolCalls = message.toolCalls().getOrNull().orEmpty()
+        if (toolCalls.isEmpty()) continue
+
+        messages.add(ChatCompletionMessageParam.ofAssistant(message.toParam()))
+
+        for (toolCall in toolCalls) {
             val functionToolCall = toolCall.asFunction()
             val function = functionToolCall.functionOrThrow()
             val toolName = function.nameOrThrow()
@@ -861,25 +863,24 @@ suspend fun processQuery(query: String): String {
             val result = mcpClient.callTool(toolName, args)
 
             answer.appendLine("[Calling tool $toolName with arguments $args]")
-            assistantMessage.appendLine("Calling tool $toolName with arguments $args")
 
-            messages.add(ChatCompletionMessageParam.ofAssistant(
-                ChatCompletionAssistantMessageParam.builder().content(assistantMessage.toString()).build()
-            ))
-
-            messages.add(ChatCompletionMessageParam.ofUser(
-                ChatCompletionUserMessageParam.builder()
-                    .content("""
-                        "type": "tool_result",
-                        "tool_use_id": ${functionToolCall.idOrThrow()},
-                        "result": ${result?.content?.joinToString()}
-                    """.trimIndent())
+            messages.add(ChatCompletionMessageParam.ofTool(
+                ChatCompletionToolMessageParam.builder()
+                    .toolCallId(functionToolCall.idOrThrow())
+                    .content(result.content.joinToString())
                     .build()
             ))
-
-            val response = openAiClient.chat().completions().create(params)
-            answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
         }
+
+        val followUpParams = ChatCompletionCreateParams.builder()
+            .messages(messages)
+            .model(ChatModel.GPT_4O)
+            .maxCompletionTokens(1000)
+            .tools(availableTools)
+            .build()
+
+        val response = openAiClient.chat().completions().create(followUpParams)
+        answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
     }
 
     return answer.toString()
