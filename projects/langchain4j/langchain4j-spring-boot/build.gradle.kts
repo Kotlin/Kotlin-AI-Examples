@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("dev.langchain4j:langchain4j-bom:1.24.1"))
+    implementation(platform("dev.langchain4j:langchain4j-bom:1.25.1"))
     implementation("dev.langchain4j:langchain4j-spring-boot4-starter")
     implementation("dev.langchain4j:langchain4j-open-ai-spring-boot4-starter")
     implementation("dev.langchain4j:langchain4j-kotlin")
