@@ -9,6 +9,7 @@ import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
+import io.ktor.server.http.HttpRequestLifecycle
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.sse.*
@@ -196,13 +197,19 @@ fun runSseMcpServer(port: Int): Unit = runBlocking {
     embeddedServer(CIO, host = "127.0.0.1", port = port) {
         install(SSE)
         routing {
-            sse("/sse") {
-                val transport = SseServerTransport("/message", this)
-                val serverSession = server.createSession(transport)
-                serverSessions[transport.sessionId] = serverSession
+            route("/sse") {
+                install(HttpRequestLifecycle) { cancelCallOnClose = true }
+                sse {
+                    val transport = SseServerTransport("/message", this)
+                    val serverSession = server.createSession(transport)
+                    serverSessions[transport.sessionId] = serverSession
 
-                server.onClose {
-                    serverSessions.remove(transport.sessionId)
+                    val done = Job()
+                    serverSession.onClose {
+                        serverSessions.remove(transport.sessionId)
+                        done.complete()
+                    }
+                    done.join()
                 }
             }
             post("/message") {

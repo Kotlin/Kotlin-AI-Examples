@@ -177,14 +177,14 @@ java {
 }
 
 application {
-    mainClass = "io.github.devcrocod.example.MainKt" // Define the main entry point
+    mainClass = "org.example.MainKt" // Define the main entry point
 }
 
 tasks.shadowJar {
     archiveFileName.set("serverAll.jar") // Set the output JAR file name
     archiveClassifier.set("") // Ensure no additional classifier is added
     manifest {
-        attributes["Main-Class"] = "io.github.devcrocod.example.MainKt" // Set the main class in the manifest
+        attributes["Main-Class"] = "org.example.MainKt" // Set the main class in the manifest
     }
 }
 
@@ -477,28 +477,38 @@ fun `run mcp server using stdio`() {
  * @param port The port number on which the SSE server should be started.
  */
 fun `run sse mcp server`(port: Int): Unit = runBlocking {
-    val servers = ConcurrentMap<String, Server>()
+    val serverSessions = ConcurrentMap<String, ServerSession>()
 
     val server = configureServer()
-    embeddedServer(CIO, host = "0.0.0.0", port = port) {
+
+    embeddedServer(CIO, host = "127.0.0.1", port = port) {
         install(SSE)
         routing {
-            sse("/sse") {
-                val transport = SSEServerTransport("/message", this)
+            route("/sse") {
+                install(HttpRequestLifecycle) { cancelCallOnClose = true }
+                sse {
+                    val transport = SseServerTransport("/message", this)
+                    val serverSession = server.createSession(transport)
+                    serverSessions[transport.sessionId] = serverSession
 
-                servers[transport.sessionId] = server
-
-                server.onCloseCallback = {
-                    servers.remove(transport.sessionId)
+                    val done = Job()
+                    serverSession.onClose {
+                        serverSessions.remove(transport.sessionId)
+                        done.complete()
+                    }
+                    done.join()
                 }
-
-                server.connect(transport)
             }
             post("/message") {
-                val sessionId: String = call.request.queryParameters["sessionId"]!!
-                val transport = servers[sessionId]?.transport as? SSEServerTransport
+                val sessionId = call.request.queryParameters["sessionId"]
+                if (sessionId == null) {
+                    call.respond(HttpStatusCode.BadRequest, "Missing sessionId parameter")
+                    return@post
+                }
+
+                val transport = serverSessions[sessionId]?.transport as? SseServerTransport
                 if (transport == null) {
-                    call.respond("Session not found", null)
+                    call.respond(HttpStatusCode.NotFound, "Session not found")
                     return@post
                 }
 
@@ -743,6 +753,7 @@ However, we need to add the following dependencies to **build.gradle.kts**:
 implementation("io.modelcontextprotocol:kotlin-sdk:$mcp_kotlin_version") // mcp kotlin-sdk
 implementation("org.slf4j:slf4j-nop:$slf4j_version") // logging
 
+implementation("io.ktor:ktor-client-cio:$ktor_version")
 implementation("io.ktor:ktor-client-content-negotiation:$ktor_version")
 implementation("io.ktor:ktor-serialization-kotlinx-json:$ktor_version")
 
@@ -836,7 +847,8 @@ suspend fun processQuery(query: String): String {
     // Set up OpenAI request parameters
     val params = ChatCompletionCreateParams.builder()
         .messages(messages)
-        .model(ChatModel.GPT_4O)
+        .model(ChatModel.GPT_6_LUNA)
+        .reasoningEffort(ReasoningEffort.NONE)
         .maxCompletionTokens(1000)
         .tools(availableTools)
         .build()
@@ -874,7 +886,8 @@ suspend fun processQuery(query: String): String {
 
         val followUpParams = ChatCompletionCreateParams.builder()
             .messages(messages)
-            .model(ChatModel.GPT_4O)
+            .model(ChatModel.GPT_6_LUNA)
+            .reasoningEffort(ReasoningEffort.NONE)
             .maxCompletionTokens(1000)
             .tools(availableTools)
             .build()
@@ -945,12 +958,12 @@ To start the Compose application, run:
 
 [MacOS/Linux]
 ```shell
-./gradlew composeApp:desktopRun
+./gradlew composeApp:run
 ```
 
 [Windows]
 ```shell
-gradlew.bat composeApp:desktopRun
+gradlew.bat composeApp:run
 ```
 
 > [!NOTE]
