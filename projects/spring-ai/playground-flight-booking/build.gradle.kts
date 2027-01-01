@@ -3,7 +3,7 @@ plugins {
     kotlin("plugin.spring") version "2.5.0"
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("com.vaadin") version "25.3.0"
+    id("com.vaadin") version "25.4.1"
 }
 
 group = "io.github.devcrocod.example"
@@ -20,7 +20,7 @@ repositories {
     maven { url = uri("https://maven.vaadin.com/vaadin-prereleases") }
 }
 
-val vaadinVersion = "25.3.0"
+val vaadinVersion = "25.4.1"
 val springAiVersion = "2.1.0"
 val coroutinesVersion = "1.11.0"
 
