@@ -27,14 +27,14 @@ java {
 }
 
 application {
-    mainClass = "io.github.devcrocod.example.MainKt"
+    mainClass = "org.example.MainKt"
 }
 
 tasks.shadowJar {
     archiveFileName.set("serverAll.jar")
     archiveClassifier.set("")
     manifest {
-        attributes["Main-Class"] = "io.github.devcrocod.example.MainKt"
+        attributes["Main-Class"] = "org.example.MainKt"
     }
 }
 

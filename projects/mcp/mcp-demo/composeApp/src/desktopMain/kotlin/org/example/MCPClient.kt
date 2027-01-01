@@ -112,7 +112,8 @@ class MCPClient : AutoCloseable {
         // Set up parameters for the OpenAI chat completion
         val params = ChatCompletionCreateParams.builder()
             .messages(messages)
-            .model(ChatModel.GPT_4O)
+            .model(ChatModel.GPT_6_LUNA)
+            .reasoningEffort(ReasoningEffort.NONE)
             .maxCompletionTokens(1000)
             .tools(availableTools)
             .build()
@@ -160,7 +161,8 @@ class MCPClient : AutoCloseable {
             // Request a new response after the tool usage
             val followUpParams = ChatCompletionCreateParams.builder()
                 .messages(messages)
-                .model(ChatModel.GPT_4O)
+                .model(ChatModel.GPT_6_LUNA)
+                .reasoningEffort(ReasoningEffort.NONE)
                 .maxCompletionTokens(1000)
                 .tools(availableTools)
                 .build()

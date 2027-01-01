@@ -24,6 +24,7 @@ kotlin {
 
             implementation(libs.mcp.kotlin)
             implementation(libs.slf4j)
+            implementation(libs.ktor.client.cio)
             implementation(libs.ktor.client.content.negotation)
             implementation(libs.ktor.serialization)
             implementation(libs.openai.java)
@@ -38,7 +39,7 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "io.github.devcrocod.MainKt"
+        mainClass = "org.example.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
