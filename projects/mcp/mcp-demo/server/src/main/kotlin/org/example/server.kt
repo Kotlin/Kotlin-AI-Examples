@@ -75,7 +75,12 @@ fun configureServer(): Server {
             Or, an investor may want to use the full-quote quote endpoint to track the performance of a stock over time.
         """.trimIndent(),
         inputSchema = ToolSchema(
-            properties = JsonObject(mapOf("symbol" to JsonPrimitive("string"))),
+            properties = buildJsonObject {
+                putJsonObject("symbol") {
+                    put("type", "string")
+                    put("description", "Stock ticker symbol, e.g. AAPL")
+                }
+            },
             required = listOf("symbol")
         )
     ) { request ->
@@ -116,13 +121,22 @@ fun configureServer(): Server {
             Investors can also use the FMP Daily Chart endpoint to identify support and resistance levels.
         """.trimIndent(),
         inputSchema = ToolSchema(
-            properties = JsonObject(
-                mapOf(
-                    "symbol" to JsonPrimitive("string"),
-                    "from" to JsonPrimitive("date"),
-                    "to" to JsonPrimitive("date"),
-                )
-            ),
+            properties = buildJsonObject {
+                putJsonObject("symbol") {
+                    put("type", "string")
+                    put("description", "Stock ticker symbol, e.g. AAPL")
+                }
+                putJsonObject("from") {
+                    put("type", "string")
+                    put("format", "date")
+                    put("description", "Start date in YYYY-MM-DD format")
+                }
+                putJsonObject("to") {
+                    put("type", "string")
+                    put("format", "date")
+                    put("description", "End date in YYYY-MM-DD format")
+                }
+            },
             required = listOf("symbol")
         )
     ) { request ->
@@ -166,6 +180,8 @@ fun configureServer(): Server {
  * a close event.
  */
 fun runMcpServerUsingStdio() {
+    System.setProperty("kotlin-logging.logStartupMessage", "false")
+
     val server = configureServer()
     val transport = StdioServerTransport(
         System.`in`.asInput(),

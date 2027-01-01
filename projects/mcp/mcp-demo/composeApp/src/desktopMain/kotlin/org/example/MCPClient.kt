@@ -3,6 +3,7 @@ package org.example
 import com.openai.client.OpenAIClient
 import com.openai.client.okhttp.OpenAIOkHttpClient
 import com.openai.core.JsonValue
+import com.openai.core.jsonMapper
 import com.openai.models.*
 import com.openai.models.chat.completions.*
 import io.ktor.client.*
@@ -34,7 +35,10 @@ private fun List<Tool>.toListChatCompletionTools(): List<ChatCompletionTool> {
                     .parameters(
                         FunctionParameters.builder()
                             .putAdditionalProperty("type", JsonValue.from(tool.inputSchema.type))
-                            .putAdditionalProperty("properties", JsonValue.from(tool.inputSchema.properties))
+                            .putAdditionalProperty(
+                                "properties",
+                                JsonValue.fromJsonNode(jsonMapper().readTree(tool.inputSchema.properties.toString()))
+                            )
                             .putAdditionalProperty("required", JsonValue.from(tool.inputSchema.required))
                             .build()
                     )
