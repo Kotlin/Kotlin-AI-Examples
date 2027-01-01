@@ -352,8 +352,13 @@ server.addTool(
             For example, an investor may want to use the full-quote quote endpoint to get a sense of what a stock is trading at before placing a trade.
             Or, an investor may want to use the full-quote quote endpoint to track the performance of a stock over time.
         """.trimIndent(),
-    inputSchema = Tool.Input(
-        properties = JsonObject(mapOf("symbol" to JsonPrimitive("string"))),
+    inputSchema = ToolSchema(
+        properties = buildJsonObject {
+            putJsonObject("symbol") {
+                put("type", "string")
+                put("description", "Stock ticker symbol, e.g. AAPL")
+            }
+        },
         required = listOf("symbol")
     )
 ) { request ->
@@ -398,14 +403,23 @@ server.addTool(
             For example, an investor might look for stocks that are in an uptrend or a downtrend.
             Investors can also use the FMP Daily Chart endpoint to identify support and resistance levels.
         """.trimIndent(),
-    inputSchema = Tool.Input(
-        properties = JsonObject(
-            mapOf(
-                "symbol" to JsonPrimitive("string"),
-                "from" to JsonPrimitive("date"),
-                "to" to JsonPrimitive("date"),
-            )
-        ),
+    inputSchema = ToolSchema(
+        properties = buildJsonObject {
+            putJsonObject("symbol") {
+                put("type", "string")
+                put("description", "Stock ticker symbol, e.g. AAPL")
+            }
+            putJsonObject("from") {
+                put("type", "string")
+                put("format", "date")
+                put("description", "Start date in YYYY-MM-DD format")
+            }
+            putJsonObject("to") {
+                put("type", "string")
+                put("format", "date")
+                put("description", "End date in YYYY-MM-DD format")
+            }
+        },
         required = listOf("symbol")
     )
 ) { request ->
@@ -453,6 +467,8 @@ Now, define how our server will interact. We will implement two options:
  * a close event.
  */
 fun `run mcp server using stdio`() {
+    System.setProperty("kotlin-logging.logStartupMessage", "false")
+
     val server = configureServer()
     val transport = StdioServerTransport(
         System.`in`.asInput(),
