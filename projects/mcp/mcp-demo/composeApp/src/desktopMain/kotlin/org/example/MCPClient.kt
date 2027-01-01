@@ -124,17 +124,19 @@ class MCPClient : AutoCloseable {
         val assistantMessage = StringBuilder()
 
         // Handle all choices from the assistant
-        for (choice in completion.choices()) {
+        for (choice in completion.choicesOrThrow()) {
             // Append direct content from the assistant
-            choice.message().content().ifPresent {
+            val message = choice.messageOrThrow()
+            message.content().ifPresent {
                 answer.appendLine(it)
                 assistantMessage.appendLine(it)
             }
             // Process any tool calls returned by the assistant
-            for (toolCall in choice.message().toolCalls().getOrNull() ?: emptyList()) {
+            for (toolCall in message.toolCalls().getOrNull() ?: emptyList()) {
                 val functionToolCall = toolCall.asFunction()
-                val toolName = functionToolCall.function().name()
-                val args = Json {}.decodeFromString<Map<String, String>>(functionToolCall.function().arguments())
+                val function = functionToolCall.functionOrThrow()
+                val toolName = function.nameOrThrow()
+                val args = Json {}.decodeFromString<Map<String, String>>(function.argumentsOrThrow())
 
                 // Call the MCP tool with parsed arguments
                 val result = mcpClient.callTool(toolName, args)
@@ -157,7 +159,7 @@ class MCPClient : AutoCloseable {
                             .content(
                                 """
                                     "type": "tool_result",
-                                    "tool_use_id": ${functionToolCall.id()},
+                                    "tool_use_id": ${functionToolCall.idOrThrow()},
                                     "result": ${result.content.joinToString()}
                                 """.trimIndent()
                             )
@@ -176,7 +178,7 @@ class MCPClient : AutoCloseable {
                 // Append the additional content from the new response
                 val response = openAiClient.chat().completions().create(params)
 
-                answer.appendLine(response.choices().firstOrNull()?.message()?.content()?.getOrNull() ?: "")
+                answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
             }
         }
 

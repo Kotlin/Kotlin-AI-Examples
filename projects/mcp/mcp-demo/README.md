@@ -846,14 +846,17 @@ suspend fun processQuery(query: String): String {
     val answer = StringBuilder()
     val assistantMessage = StringBuilder()
 
-    for (choice in completion.choices()) {
-        choice.message().content().ifPresent {
+    for (choice in completion.choicesOrThrow()) {
+        val message = choice.messageOrThrow()
+        message.content().ifPresent {
             answer.appendLine(it)
             assistantMessage.appendLine(it)
         }
-        for (toolCall in choice.message().toolCalls().getOrNull() ?: emptyList()) {
-            val toolName = toolCall.function().name()
-            val args = Json {}.decodeFromString<Map<String, String>>(toolCall.function().arguments())
+        for (toolCall in message.toolCalls().getOrNull() ?: emptyList()) {
+            val functionToolCall = toolCall.asFunction()
+            val function = functionToolCall.functionOrThrow()
+            val toolName = function.nameOrThrow()
+            val args = Json {}.decodeFromString<Map<String, String>>(function.argumentsOrThrow())
 
             val result = mcpClient.callTool(toolName, args)
 
@@ -868,14 +871,14 @@ suspend fun processQuery(query: String): String {
                 ChatCompletionUserMessageParam.builder()
                     .content("""
                         "type": "tool_result",
-                        "tool_use_id": ${toolCall.id()},
+                        "tool_use_id": ${functionToolCall.idOrThrow()},
                         "result": ${result?.content?.joinToString()}
                     """.trimIndent())
                     .build()
             ))
 
             val response = openAiClient.chat().completions().create(params)
-            answer.appendLine(response.choices().firstOrNull()?.message()?.content()?.getOrNull() ?: "")
+            answer.appendLine(response.choicesOrThrow().firstOrNull()?.messageOrThrow()?.content()?.getOrNull() ?: "")
         }
     }
 
